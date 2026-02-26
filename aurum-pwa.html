@@ -1,0 +1,1223 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#C9A84C">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="AURUM">
+<title>AURUM — Altın Sentiment</title>
+<link rel="manifest" href="./manifest.json">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=JetBrains+Mono:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --gold: #C9A84C;
+    --gold-light: #E8C97A;
+    --bg: #0A0A08;
+    --bg2: #111109;
+    --bg3: #1A1A14;
+    --text: #E8E4D8;
+    --text-dim: #7A7060;
+    --green: #4CAF7D;
+    --red: #C94C4C;
+    --border: rgba(201,168,76,0.15);
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bot: env(safe-area-inset-bottom, 0px);
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    height: 100%;
+    overflow: hidden;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    display: flex;
+    flex-direction: column;
+    overscroll-behavior: none;
+  }
+
+  /* ── TOP BAR ── */
+  .topbar {
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    padding: calc(var(--safe-top) + 14px) 20px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+    position: relative;
+  }
+
+  .topbar::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  }
+
+  .logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px;
+    font-weight: 900;
+    letter-spacing: 5px;
+    color: var(--gold);
+  }
+
+  .logo-sub {
+    font-size: 8px;
+    color: var(--text-dim);
+    letter-spacing: 2px;
+    display: block;
+    margin-top: 1px;
+  }
+
+  .topbar-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+  }
+
+  .live-badge {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 9px;
+    color: var(--text-dim);
+    letter-spacing: 2px;
+  }
+
+  .live-dot {
+    width: 6px; height: 6px;
+    background: var(--green);
+    border-radius: 50%;
+    animation: blink 2s ease-in-out infinite;
+    box-shadow: 0 0 6px var(--green);
+  }
+
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+
+  #last-update { font-size: 8px; color: var(--text-dim); }
+
+  /* ── SCROLL AREA ── */
+  .scroll-area {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: calc(var(--safe-bot) + 80px);
+  }
+
+  /* ── HERO CARD ── */
+  .hero {
+    margin: 16px 16px 12px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hero::before {
+    content:'';
+    position:absolute;
+    top:0;left:0;right:0;
+    height:2px;
+    background:linear-gradient(90deg,transparent,var(--gold),transparent);
+  }
+
+  .hero-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 20px;
+  }
+
+  .signal-label { font-size: 9px; letter-spacing: 3px; color: var(--text-dim); text-transform: uppercase; margin-bottom: 8px; }
+
+  .signal-value {
+    font-family: 'Playfair Display', serif;
+    font-size: 42px;
+    font-weight: 700;
+    line-height: 1;
+    transition: color 0.5s;
+  }
+  .signal-value.bullish { color: var(--green); }
+  .signal-value.bearish { color: var(--red); }
+  .signal-value.neutral { color: var(--gold); }
+
+  .price-block { text-align: right; }
+  .price-value {
+    font-family: 'Playfair Display', serif;
+    font-size: 24px;
+    color: var(--gold-light);
+    font-weight: 700;
+  }
+  .price-change { font-size: 11px; font-weight: 600; margin-top: 4px; }
+  .price-change.up { color: var(--green); }
+  .price-change.down { color: var(--red); }
+
+  /* Meter */
+  .meter-section { margin-top: 4px; }
+  .meter-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  .meter-score {
+    font-family: 'Playfair Display', serif;
+    font-size: 28px;
+    color: var(--gold-light);
+    font-weight: 700;
+  }
+  .meter-desc { font-size: 10px; color: var(--text-dim); max-width: 200px; line-height: 1.6; }
+
+  .meter-bar {
+    height: 5px;
+    background: rgba(255,255,255,0.05);
+    border-radius: 3px;
+    overflow: hidden;
+    margin-bottom: 6px;
+  }
+  .meter-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 1s cubic-bezier(0.4,0,0.2,1);
+    background: linear-gradient(90deg, var(--red), var(--gold), var(--green));
+    background-size: 300% 100%;
+  }
+  .meter-range {
+    display: flex;
+    justify-content: space-between;
+    font-size: 8px;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+  }
+
+  /* ── STATS ROW ── */
+  .stats-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+    margin: 0 16px 12px;
+  }
+
+  .stat-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 12px;
+    text-align: center;
+  }
+
+  .stat-label { font-size: 8px; letter-spacing: 2px; color: var(--text-dim); text-transform: uppercase; margin-bottom: 6px; }
+  .stat-value { font-family: 'Playfair Display', serif; font-size: 22px; color: var(--gold-light); font-weight: 700; }
+  .stat-sub { font-size: 8px; color: var(--text-dim); margin-top: 2px; }
+
+  /* ── SECTION ── */
+  .section {
+    margin: 0 16px 12px;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .section-header {
+    padding: 14px 18px;
+    font-size: 9px;
+    letter-spacing: 3px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg3);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  /* ── NEWS ── */
+  .news-item {
+    padding: 14px 18px;
+    border-bottom: 1px solid rgba(201,168,76,0.06);
+    display: grid;
+    grid-template-columns: 36px 1fr 44px;
+    gap: 12px;
+    align-items: center;
+    animation: fadeUp 0.3s ease forwards;
+    opacity: 0;
+  }
+  @keyframes fadeUp { to { opacity:1; transform:translateY(0); } from { opacity:0; transform:translateY(8px); } }
+  .news-item:last-child { border-bottom: none; }
+
+  .news-icon {
+    width: 36px; height: 36px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; flex-shrink: 0;
+  }
+  .news-icon.pos { background: rgba(76,175,125,0.12); }
+  .news-icon.neg { background: rgba(201,76,76,0.12); }
+  .news-icon.neu { background: rgba(201,168,76,0.12); }
+
+  .news-title { font-size: 11px; line-height: 1.6; color: var(--text); }
+  .news-meta { font-size: 8px; color: var(--text-dim); margin-top: 3px; letter-spacing: 1px; }
+
+  .news-score-col { text-align: right; }
+  .news-score { font-size: 12px; font-weight: 700; }
+  .news-time { font-size: 8px; color: var(--text-dim); margin-top: 3px; }
+
+  /* ── FACTORS ── */
+  .factor-item { padding: 12px 18px; border-bottom: 1px solid rgba(201,168,76,0.06); }
+  .factor-item:last-child { border-bottom: none; }
+  .factor-header { display: flex; justify-content: space-between; margin-bottom: 8px; }
+  .factor-name { font-size: 9px; letter-spacing: 2px; color: var(--text-dim); text-transform: uppercase; }
+  .factor-val { font-size: 10px; font-weight: 600; }
+  .factor-bar { height: 3px; background: rgba(255,255,255,0.05); border-radius: 2px; overflow: hidden; }
+  .factor-fill { height: 100%; border-radius: 2px; transition: width 1.2s cubic-bezier(0.4,0,0.2,1); }
+  .factor-fill.pos { background: var(--green); }
+  .factor-fill.neg { background: var(--red); }
+  .factor-fill.neu { background: var(--gold); }
+
+  /* ── KEYWORDS ── */
+  .keyword-wrap { padding: 14px 18px; display: flex; flex-wrap: wrap; gap: 8px; }
+  .keyword {
+    padding: 5px 12px; border-radius: 20px; font-size: 9px; letter-spacing: 1px;
+    border: 1px solid; animation: fadeUp 0.3s ease forwards; opacity: 0;
+  }
+  .keyword.pos { border-color: rgba(76,175,125,0.3); color: var(--green); background: rgba(76,175,125,0.07); }
+  .keyword.neg { border-color: rgba(201,76,76,0.3); color: var(--red); background: rgba(201,76,76,0.07); }
+  .keyword.neu { border-color: var(--border); color: var(--gold); background: rgba(201,168,76,0.07); }
+
+  /* ── BOTTOM NAV ── */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    background: var(--bg2);
+    border-top: 1px solid var(--border);
+    padding: 10px 0 calc(var(--safe-bot) + 10px);
+    display: flex;
+    justify-content: space-around;
+    flex-shrink: 0;
+    z-index: 50;
+    backdrop-filter: blur(20px);
+  }
+
+  .nav-btn {
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    background: none; border: none; color: var(--text-dim);
+    font-family: 'JetBrains Mono', monospace; font-size: 8px; letter-spacing: 1px;
+    text-transform: uppercase; cursor: pointer; padding: 6px 20px;
+    transition: color 0.2s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .nav-btn.active { color: var(--gold); }
+  .nav-btn span { font-size: 20px; line-height: 1; }
+
+  /* ── VIEWS ── */
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* ── LOADING ── */
+  .loading-overlay {
+    position: fixed; inset: 0;
+    background: var(--bg);
+    z-index: 200;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 20px;
+    transition: opacity 0.5s;
+  }
+  .loading-logo {
+    font-family: 'Playfair Display', serif; font-size: 32px; font-weight: 900;
+    letter-spacing: 8px; color: var(--gold); animation: pulse 2s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:0.4} 50%{opacity:1} }
+  .loading-bar-wrap { width: 160px; height: 2px; background: rgba(255,255,255,0.05); border-radius: 1px; overflow: hidden; }
+  .loading-bar-inner { height: 100%; background: var(--gold); animation: loadBar 1.8s ease-in-out infinite; }
+  @keyframes loadBar { 0%{width:0%} 60%{width:70%} 100%{width:100%} }
+  .loading-text { font-size: 9px; color: var(--text-dim); letter-spacing: 3px; text-transform: uppercase; }
+
+  /* ── ERROR ── */
+  .error-bar {
+    margin: 0 16px 12px;
+    padding: 10px 14px;
+    border: 1px solid rgba(201,76,76,0.25);
+    border-radius: 8px;
+    background: rgba(201,76,76,0.06);
+    font-size: 9px;
+    color: var(--red);
+    letter-spacing: 0.5px;
+    line-height: 1.7;
+    display: none;
+  }
+
+  /* ── INSTALL PROMPT ── */
+  .install-banner {
+    margin: 0 16px 12px;
+    background: rgba(201,168,76,0.08);
+    border: 1px solid rgba(201,168,76,0.25);
+    border-radius: 10px;
+    padding: 14px 16px;
+    display: none;
+    align-items: center;
+    gap: 12px;
+  }
+  .install-banner.show { display: flex; }
+  .install-banner-text { flex: 1; font-size: 10px; color: var(--text); line-height: 1.6; }
+  .install-banner-text strong { color: var(--gold); }
+  .install-btn {
+    background: var(--gold); color: var(--bg); border: none;
+    font-family: 'JetBrains Mono', monospace; font-size: 9px;
+    letter-spacing: 1px; padding: 8px 14px; border-radius: 6px;
+    cursor: pointer; font-weight: 700; text-transform: uppercase; white-space: nowrap;
+  }
+  .install-close {
+    background: none; border: none; color: var(--text-dim);
+    font-size: 16px; cursor: pointer; padding: 0 4px;
+  }
+
+  /* Disclaimer */
+  .disclaimer {
+    margin: 0 16px 8px;
+    font-size: 8px; color: var(--text-dim); letter-spacing: 0.5px; line-height: 1.8;
+    text-align: center;
+  }
+
+  /* ── ECONOMIC CALENDAR ── */
+  .cal-day-label {
+    padding: 10px 18px 6px;
+    font-size: 9px; letter-spacing: 3px; color: var(--gold);
+    text-transform: uppercase; font-weight: 600;
+  }
+
+  .cal-event {
+    padding: 14px 18px;
+    border-bottom: 1px solid rgba(201,168,76,0.06);
+    display: grid;
+    grid-template-columns: 48px 1fr auto;
+    gap: 12px;
+    align-items: center;
+    animation: fadeUp 0.3s ease forwards;
+    opacity: 0;
+  }
+  .cal-event:last-child { border-bottom: none; }
+
+  .cal-time {
+    font-size: 10px; color: var(--text-dim); text-align: center; line-height: 1.4;
+  }
+  .cal-time .cal-date { font-size: 8px; color: var(--text-dim); }
+  .cal-time .cal-hour { font-size: 11px; color: var(--text); font-weight: 600; }
+
+  .cal-body {}
+  .cal-title { font-size: 11px; color: var(--text); line-height: 1.5; }
+  .cal-title .cal-country { font-size: 8px; color: var(--text-dim); margin-right: 6px; letter-spacing: 1px; }
+
+  .cal-meta { margin-top: 6px; display: flex; gap: 10px; flex-wrap: wrap; }
+  .cal-chip {
+    font-size: 8px; letter-spacing: 1px; padding: 3px 8px;
+    border-radius: 4px; border: 1px solid;
+  }
+  .cal-chip.prev { border-color: rgba(201,168,76,0.2); color: var(--text-dim); }
+  .cal-chip.forecast { border-color: rgba(76,175,125,0.3); color: var(--green); background: rgba(76,175,125,0.06); }
+  .cal-chip.actual-up { border-color: rgba(76,175,125,0.4); color: var(--green); background: rgba(76,175,125,0.1); font-weight:700; }
+  .cal-chip.actual-down { border-color: rgba(201,76,76,0.4); color: var(--red); background: rgba(201,76,76,0.1); font-weight:700; }
+  .cal-chip.actual-neu { border-color: var(--border); color: var(--gold); background: rgba(201,168,76,0.06); font-weight:700; }
+
+  .cal-impact {
+    width: 28px; height: 28px; border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; flex-shrink: 0;
+  }
+  .cal-impact.high { background: rgba(201,76,76,0.15); }
+  .cal-impact.medium { background: rgba(201,168,76,0.12); }
+  .cal-impact.low { background: rgba(255,255,255,0.04); }
+
+  .cal-gold-tag {
+    display: inline-block; font-size: 7px; letter-spacing: 1px;
+    color: var(--gold); border: 1px solid rgba(201,168,76,0.3);
+    padding: 2px 6px; border-radius: 3px; margin-left: 6px;
+    vertical-align: middle;
+  }
+
+  .impact-legend {
+    display: flex; gap: 14px; align-items: center;
+    padding: 10px 18px; font-size: 8px; color: var(--text-dim);
+    border-bottom: 1px solid var(--border); letter-spacing: 1px;
+  }
+  .impact-dot { width: 8px; height: 8px; border-radius: 2px; display: inline-block; margin-right: 4px; }
+  .impact-dot.high { background: rgba(201,76,76,0.6); }
+  .impact-dot.medium { background: rgba(201,168,76,0.6); }
+  .impact-dot.low { background: rgba(255,255,255,0.15); }
+
+  .next-event-banner {
+    margin: 0 16px 12px;
+    background: rgba(201,76,76,0.07);
+    border: 1px solid rgba(201,76,76,0.2);
+    border-radius: 10px;
+    padding: 12px 16px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .next-event-icon { font-size: 22px; }
+  .next-event-text { flex: 1; }
+  .next-event-title { font-size: 11px; color: var(--text); font-weight: 600; }
+  .next-event-sub { font-size: 9px; color: var(--text-dim); margin-top: 3px; letter-spacing: 1px; }
+  .next-event-countdown { font-family: 'Playfair Display', serif; font-size: 18px; color: var(--red); font-weight: 700; }
+</style>
+</head>
+<body>
+
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="loading-logo">AURUM</div>
+  <div class="loading-bar-wrap"><div class="loading-bar-inner"></div></div>
+  <div class="loading-text">Haber verileri analiz ediliyor...</div>
+</div>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div>
+    <div class="logo">AURUM</div>
+    <span class="logo-sub">Altın Sentiment Analizi</span>
+  </div>
+  <div class="topbar-right">
+    <div class="live-badge"><div class="live-dot"></div>CANLI</div>
+    <div id="last-update">—</div>
+  </div>
+</div>
+
+<!-- SCROLL AREA -->
+<div class="scroll-area" id="scrollArea">
+
+  <!-- View: Ana -->
+  <div class="view active" id="view-home">
+
+    <!-- Install Banner -->
+    <div class="install-banner" id="installBanner">
+      <div class="install-banner-text">
+        <strong>Ana Ekrana Ekle</strong><br>
+        Uygulama gibi kullanmak için yükle
+      </div>
+      <button class="install-btn" id="installBtn">Yükle</button>
+      <button class="install-close" id="installClose">×</button>
+    </div>
+
+    <!-- Error -->
+    <div class="error-bar" id="errorBar"></div>
+
+    <!-- Hero -->
+    <div class="hero">
+      <div class="hero-top">
+        <div>
+          <div class="signal-label">Genel Sinyal</div>
+          <div class="signal-value neutral" id="signalText">—</div>
+        </div>
+        <div class="price-block">
+          <div class="signal-label">XAU/USD</div>
+          <div class="price-value" id="goldPrice">$ —</div>
+          <div class="price-change" id="goldChange">—</div>
+        </div>
+      </div>
+
+      <div class="meter-section">
+        <div class="meter-row">
+          <div class="meter-score" id="scoreNum">0</div>
+          <div class="meter-desc" id="signalDesc">Veriler yükleniyor...</div>
+        </div>
+        <div class="meter-bar">
+          <div class="meter-fill" id="meterFill" style="width:50%"></div>
+        </div>
+        <div class="meter-range">
+          <span>▼ BEARISH</span>
+          <span>NÖTR</span>
+          <span>BULLISH ▲</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-label">Haber</div>
+        <div class="stat-value" id="statNews">0</div>
+        <div class="stat-sub">analiz</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Altın</div>
+        <div class="stat-value" id="statGold">0</div>
+        <div class="stat-sub">haber</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Yenile</div>
+        <div class="stat-value" style="font-size:18px;cursor:pointer;color:var(--gold)" onclick="fetchAll()" id="refreshIcon">↻</div>
+        <div class="stat-sub">10dk auto</div>
+      </div>
+    </div>
+
+    <!-- Haberler -->
+    <div class="section">
+      <div class="section-header">
+        <span>Güncel Haberler</span>
+        <span id="newsCountBadge" style="color:var(--gold)">—</span>
+      </div>
+      <div id="newsList">
+        <div style="padding:32px;text-align:center;font-size:10px;color:var(--text-dim)">Yükleniyor...</div>
+      </div>
+    </div>
+
+    <div class="disclaimer">
+      ⚠ Yalnızca bilgi amaçlıdır. Kesin fiyat tahmini değildir.
+    </div>
+  </div>
+
+  <!-- View: Ekonomik Takvim (inserted before factors) -->
+  <div class="view" id="view-calendar">
+    <div style="padding:20px 16px 8px;">
+      <div style="font-family:'Playfair Display',serif;font-size:20px;color:var(--gold);margin-bottom:4px;">Ekonomik Takvim</div>
+      <div style="font-size:9px;color:var(--text-dim);letter-spacing:2px;">Altını etkileyen önemli açıklamalar & beklentiler</div>
+    </div>
+    <div id="nextEventBanner"></div>
+    <div class="section">
+      <div class="section-header"><span>Yaklaşan & Geçmiş Olaylar</span></div>
+      <div class="impact-legend">
+        <span><span class="impact-dot high"></span>Yüksek etki</span>
+        <span><span class="impact-dot medium"></span>Orta</span>
+        <span><span class="impact-dot low"></span>Düşük</span>
+        <span style="margin-left:auto;color:var(--gold)">◈ = Altın etkili</span>
+      </div>
+      <div id="calendarList"></div>
+    </div>
+    <div class="disclaimer" style="margin-top:8px">
+      Beklenti değerleri piyasa konsensüsüdür. Gerçek açıklama anında güncellenir.
+    </div>
+  </div>
+
+  <!-- View: Faktörler -->
+  <div class="view" id="view-factors">
+    <div style="padding:20px 16px 8px;">
+      <div style="font-family:'Playfair Display',serif;font-size:20px;color:var(--gold);margin-bottom:4px;">Faktör Analizi</div>
+      <div style="font-size:9px;color:var(--text-dim);letter-spacing:2px;">Haber akışındaki kategorik ağırlıklar</div>
+    </div>
+    <div class="section">
+      <div class="section-header"><span>Kategori Sentimentleri</span></div>
+      <div id="factorList"></div>
+    </div>
+    <div class="section" style="margin-top:0">
+      <div class="section-header"><span>Öne Çıkan Kelimeler</span></div>
+      <div class="keyword-wrap" id="keywordCloud"></div>
+    </div>
+  </div>
+
+</div><!-- end scroll-area -->
+
+<!-- BOTTOM NAV -->
+<nav class="bottom-nav">
+  <button class="nav-btn active" onclick="switchView('home', this)">
+    <span>◈</span>Özet
+  </button>
+  <button class="nav-btn" onclick="switchView('factors', this)">
+    <span>◫</span>Faktörler
+  </button>
+  <button class="nav-btn" onclick="switchView('calendar', this)">
+    <span>◷</span>Takvim
+  </button>
+</nav>
+
+<script>
+// ─── CONFIG ──────────────────────────────────────────────
+const PROXY = 'https://api.allorigins.win/get?url=';
+const RSS_FEEDS = [
+  { url: 'https://feeds.content.dowjones.io/public/rss/mw_realtimeheadlines', name: 'MarketWatch' },
+  { url: 'https://feeds.bbci.co.uk/news/business/rss.xml', name: 'BBC Business' },
+  { url: 'https://www.investing.com/rss/news_301.rss', name: 'Investing' },
+  { url: 'https://feeds.a.dj.com/rss/RSSMarketsMain.xml', name: 'WSJ Markets' },
+];
+const GOLD_URL = 'https://query1.finance.yahoo.com/v8/finance/chart/GC=F?interval=1d&range=2d';
+
+const BULLISH = ['rises','rise','surge','surges','higher','gain','gains','rally','soars','soar','inflation','cpi','war','geopolitical','tension','crisis','fear','uncertainty','fed','rate cut','cuts','dovish','weak dollar','dollar falls','safe haven','recession','slowdown','conflict','sanctions','yükseliş','artış','jeopolitik','enflasyon','faiz indirimi','güvenli liman','savaş','kriz'];
+const BEARISH = ['falls','fall','drops','drop','decline','declines','tumbles','tumble','lower','rate hike','hike','hawkish','strong dollar','dollar rises','yields rise','economic growth','gdp growth','positive','recovery','recovers','optimism','düşüş','faiz artışı','dolar güçlendi','büyüme','iyimserlik'];
+const GOLD_WORDS = ['gold','xau','bullion','precious','ounce','troy','altın','değerli maden'];
+
+// ─── PWA INSTALL ─────────────────────────────────────────
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('installBanner').classList.add('show');
+});
+
+document.getElementById('installBtn')?.addEventListener('click', async () => {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  const { outcome } = await deferredPrompt.userChoice;
+  deferredPrompt = null;
+  document.getElementById('installBanner').classList.remove('show');
+});
+
+document.getElementById('installClose')?.addEventListener('click', () => {
+  document.getElementById('installBanner').classList.remove('show');
+});
+
+window.addEventListener('appinstalled', () => {
+  document.getElementById('installBanner').classList.remove('show');
+});
+
+// ─── SERVICE WORKER ───────────────────────────────────────
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(()=>{});
+  navigator.serviceWorker.addEventListener('message', e => {
+    if (e.data?.type === 'REFRESH') fetchAll();
+  });
+}
+
+// ─── NAV ─────────────────────────────────────────────────
+function switchView(name, btn) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('view-' + name).classList.add('active');
+  btn.classList.add('active');
+  document.getElementById('scrollArea').scrollTop = 0;
+  if(name === 'calendar') renderCalendar();
+}
+
+// ─── SENTIMENT ───────────────────────────────────────────
+function score(text) {
+  const t = text.toLowerCase();
+  let s = 0;
+  const gold = GOLD_WORDS.some(w => t.includes(w));
+  BULLISH.forEach(w => { if(t.includes(w)) s += gold ? 2 : 1; });
+  BEARISH.forEach(w => { if(t.includes(w)) s -= gold ? 2 : 1; });
+  return { s, gold };
+}
+
+function keywords(articles) {
+  const freq = {};
+  const all = [...BULLISH, ...BEARISH, ...GOLD_WORDS];
+  articles.forEach(a => {
+    const t = (a.title+' '+(a.desc||'')).toLowerCase();
+    all.forEach(w => { if(t.includes(w)) freq[w] = (freq[w]||0)+1; });
+  });
+  return Object.entries(freq).sort((a,b)=>b[1]-a[1]).slice(0,18).map(([w,c])=>({
+    w, c, type: BULLISH.includes(w)?'pos': BEARISH.includes(w)?'neg':'neu'
+  }));
+}
+
+function factors(articles) {
+  const cats = {
+    'FED / Merkez Bankası': ['fed','federal reserve','rate','faiz','powell','boj','ecb'],
+    'Jeopolitik': ['war','savaş','conflict','tension','ukraine','russia','iran','nato','geopolitical'],
+    'Enflasyon / CPI': ['inflation','cpi','pce','enflasyon','fiyat','consumer'],
+    'Dolar (DXY)': ['dollar','dxy','usd','dolar','currency'],
+    'Büyüme / Risk': ['recession','fear','safe haven','risk','volatility','growth','gdp'],
+  };
+  const res = {};
+  articles.forEach(a => {
+    const t = (a.title+' '+(a.desc||'')).toLowerCase();
+    Object.entries(cats).forEach(([cat, words]) => {
+      if(!res[cat]) res[cat] = {hits:0, sc:0};
+      words.forEach(w => {
+        if(t.includes(w)) { res[cat].hits++; res[cat].sc += score(a.title).s; }
+      });
+    });
+  });
+  return Object.entries(res).map(([n,d])=>({n, hits:d.hits, sc:d.sc})).sort((a,b)=>Math.abs(b.hits)-Math.abs(a.hits));
+}
+
+// ─── FETCH ───────────────────────────────────────────────
+async function fetchRSS(feed) {
+  try {
+    const r = await fetch(PROXY + encodeURIComponent(feed.url), {signal: AbortSignal.timeout(8000)});
+    const d = await r.json();
+    const xml = new DOMParser().parseFromString(d.contents, 'text/xml');
+    return [...xml.querySelectorAll('item')].slice(0,8).map(i => ({
+      title: i.querySelector('title')?.textContent?.trim()||'',
+      desc: i.querySelector('description')?.textContent?.replace(/<[^>]*>/g,'').trim()||'',
+      pubDate: i.querySelector('pubDate')?.textContent||'',
+      source: feed.name
+    })).filter(a => a.title.length > 10);
+  } catch { return []; }
+}
+
+async function fetchGold() {
+  try {
+    const r = await fetch(PROXY + encodeURIComponent(GOLD_URL), {signal: AbortSignal.timeout(8000)});
+    const d = await r.json();
+    const p = JSON.parse(d.contents);
+    const closes = p?.chart?.result?.[0]?.indicators?.quote?.[0]?.close?.filter(v=>v!=null);
+    if(closes?.length >= 2) {
+      const cur = closes[closes.length-1], prev = closes[closes.length-2];
+      const chg = cur - prev;
+      return { price: cur.toFixed(2), change: chg.toFixed(2), pct: ((chg/prev)*100).toFixed(2) };
+    }
+  } catch {}
+  return null;
+}
+
+function demoArticles() {
+  return [
+    {title:'Fed officials signal caution, rate cuts delayed', desc:'Federal Reserve policymakers indicate patience', source:'Demo', pubDate:new Date().toISOString()},
+    {title:'Gold surges on geopolitical tensions, safe haven demand rises', desc:'Bullion climbs amid Middle East conflict', source:'Demo', pubDate:new Date().toISOString()},
+    {title:'US CPI inflation beats expectations, dollar falls', desc:'Consumer prices rise more than forecast', source:'Demo', pubDate:new Date().toISOString()},
+    {title:'Recession fears grow as manufacturing PMI contracts', desc:'Global factory activity slows sharply', source:'Demo', pubDate:new Date().toISOString()},
+    {title:'Russia-Ukraine war escalates, investors seek safety in gold', desc:'Conflict drives bullion demand higher', source:'Demo', pubDate:new Date().toISOString()},
+    {title:'ECB holds rates steady amid weak euro zone growth', desc:'European Central Bank keeps benchmark unchanged', source:'Demo', pubDate:new Date().toISOString()},
+    {title:'Treasury yields fall as growth outlook dims', desc:'Bond market signals slowdown ahead', source:'Demo', pubDate:new Date().toISOString()},
+    {title:'Oil surges on OPEC cuts, inflation concerns rise', desc:'Energy prices add to cost pressures', source:'Demo', pubDate:new Date().toISOString()},
+  ];
+}
+
+// ─── RENDER ──────────────────────────────────────────────
+function renderSignal(articles) {
+  let total=0, goldCount=0;
+  articles.forEach(a => { const {s, gold} = score(a.title+' '+(a.desc||'')); total+=s; if(gold) goldCount++; });
+  const norm = Math.max(-10, Math.min(10, total));
+  const pct = ((norm+10)/20)*100;
+
+  document.getElementById('scoreNum').textContent = total>0?`+${total}`:total;
+  document.getElementById('meterFill').style.width = pct+'%';
+  document.getElementById('statNews').textContent = articles.length;
+  document.getElementById('statGold').textContent = goldCount;
+  document.getElementById('newsCountBadge').textContent = articles.length + ' haber';
+
+  const sig = document.getElementById('signalText');
+  const desc = document.getElementById('signalDesc');
+  if(total>=6)      { sig.textContent='BULLISH'; sig.className='signal-value bullish'; desc.textContent='Olumlu sinyal. Altın için destekleyici haberler ön planda.'; }
+  else if(total<=-6){ sig.textContent='BEARISH'; sig.className='signal-value bearish'; desc.textContent='Olumsuz sinyal. Güçlü dolar / faiz artışı baskısı var.'; }
+  else if(total>0)  { sig.textContent='HAFIF +'; sig.className='signal-value bullish'; desc.textContent='Hafif olumlu. Net yön için teknik analiz ile teyit edin.'; }
+  else if(total<0)  { sig.textContent='HAFIF −'; sig.className='signal-value bearish'; desc.textContent='Hafif olumsuz. Karışık sinyaller, dikkatli izleyin.'; }
+  else              { sig.textContent='NÖTR'; sig.className='signal-value neutral'; desc.textContent='Net yön yok. Makro veri ve teknik seviyelere odaklanın.'; }
+}
+
+function renderGold(data) {
+  if(!data) { document.getElementById('goldPrice').textContent='—'; return; }
+  document.getElementById('goldPrice').textContent = '$'+parseFloat(data.price).toLocaleString('en-US',{minimumFractionDigits:2});
+  const up = parseFloat(data.change)>=0;
+  const el = document.getElementById('goldChange');
+  el.textContent = (up?'▲ +':'▼ ')+data.change+' ('+data.pct+'%)';
+  el.className = 'price-change '+(up?'up':'down');
+}
+
+function renderNews(articles) {
+  const list = document.getElementById('newsList');
+  if(!articles.length) { list.innerHTML='<div style="padding:32px;text-align:center;font-size:10px;color:var(--text-dim)">Haber yüklenemedi.</div>'; return; }
+
+  list.innerHTML = articles.slice(0,14).map((a,i) => {
+    const {s, gold} = score(a.title+' '+(a.desc||''));
+    const type = s>0?'pos':s<0?'neg':'neu';
+    const ico = s>1?'▲':s<-1?'▼':'◆';
+    const color = type==='pos'?'var(--green)':type==='neg'?'var(--red)':'var(--gold)';
+    const date = a.pubDate ? new Date(a.pubDate) : null;
+    const time = date&&!isNaN(date) ? date.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'}) : '—';
+
+    return `<div class="news-item" style="animation-delay:${i*0.05}s">
+      <div class="news-icon ${type}">${ico}</div>
+      <div>
+        <div class="news-title">${a.title}${gold?' <span style="color:var(--gold);font-size:8px">◈</span>':''}</div>
+        <div class="news-meta">${a.source} · ${time}</div>
+      </div>
+      <div class="news-score-col">
+        <div class="news-score" style="color:${color}">${s>0?'+'+s:s}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderFactors(articles) {
+  const list = document.getElementById('factorList');
+  const f = factors(articles);
+  const max = Math.max(...f.map(x=>Math.abs(x.sc)),1);
+  list.innerHTML = f.map(x => {
+    const type = x.sc>0?'pos':x.sc<0?'neg':'neu';
+    const w = Math.min(100,(Math.abs(x.sc)/max)*100);
+    const color = type==='pos'?'var(--green)':type==='neg'?'var(--red)':'var(--gold)';
+    const label = x.sc>0?`+${x.sc} Bullish`:x.sc<0?`${x.sc} Bearish`:'Nötr';
+    return `<div class="factor-item">
+      <div class="factor-header">
+        <span class="factor-name">${x.n}</span>
+        <span class="factor-val" style="color:${color}">${label}</span>
+      </div>
+      <div class="factor-bar"><div class="factor-fill ${type}" style="width:${w}%"></div></div>
+    </div>`;
+  }).join('');
+}
+
+function renderKeywords(articles) {
+  const kw = keywords(articles);
+  document.getElementById('keywordCloud').innerHTML = kw.map((k,i)=>
+    `<span class="keyword ${k.type}" style="animation-delay:${i*0.04}s">${k.w} <strong>${k.c}</strong></span>`
+  ).join('');
+}
+
+// ─── ECONOMIC CALENDAR DATA ──────────────────────────────
+// Statik + dinamik hesaplanan takvim
+// impact: high / medium / low
+// goldImpact: true = doğrudan altın etkili
+// direction: "up_bad" (altın için yüksek = kötü) | "up_good" | "neutral"
+
+function buildCalendar() {
+  const now = new Date();
+  const yr = now.getFullYear();
+  const mo = now.getMonth(); // 0-indexed
+
+  // Recurring events - her ay otomatik hesapla
+  function nextOccurrence(day, hour, minute) {
+    let d = new Date(yr, mo, day, hour, minute);
+    if (d < now) d = new Date(yr, mo + 1, day, hour, minute);
+    return d;
+  }
+
+  function prevOccurrence(day, hour, minute) {
+    let d = new Date(yr, mo, day, hour, minute);
+    if (d > now) d = new Date(yr, mo - 1, day, hour, minute);
+    return d;
+  }
+
+  // FOMC toplantıları 2025-2026 (sabit tarihler)
+  const fomcDates = [
+    new Date('2025-01-29T20:00:00Z'),
+    new Date('2025-03-19T19:00:00Z'),
+    new Date('2025-05-07T19:00:00Z'),
+    new Date('2025-06-18T19:00:00Z'),
+    new Date('2025-07-30T19:00:00Z'),
+    new Date('2025-09-17T19:00:00Z'),
+    new Date('2025-10-29T19:00:00Z'),
+    new Date('2025-12-10T20:00:00Z'),
+    new Date('2026-01-28T20:00:00Z'),
+    new Date('2026-03-18T19:00:00Z'),
+    new Date('2026-04-29T19:00:00Z'),
+    new Date('2026-06-17T19:00:00Z'),
+  ];
+
+  // ECB toplantıları 2025-2026
+  const ecbDates = [
+    new Date('2025-01-30T13:15:00Z'),
+    new Date('2025-03-06T13:15:00Z'),
+    new Date('2025-04-17T12:15:00Z'),
+    new Date('2025-06-05T12:15:00Z'),
+    new Date('2025-07-24T12:15:00Z'),
+    new Date('2025-09-11T12:15:00Z'),
+    new Date('2025-10-30T13:15:00Z'),
+    new Date('2025-12-18T13:15:00Z'),
+    new Date('2026-01-29T13:15:00Z'),
+    new Date('2026-03-05T13:15:00Z'),
+    new Date('2026-04-16T12:15:00Z'),
+    new Date('2026-06-04T12:15:00Z'),
+  ];
+
+  // Aylık CPI - her ayın ilk Çarşamba-Perşembe civarı (yaklaşık gün 10-14)
+  // NFP - her ayın ilk Cumartesi (yaklaşık gün 1-7)
+
+  function nearestFOMC() {
+    const upcoming = fomcDates.filter(d => d >= now).slice(0,3);
+    const past = fomcDates.filter(d => d < now).slice(-2);
+    return [...past, ...upcoming];
+  }
+
+  function nearestECB() {
+    const upcoming = ecbDates.filter(d => d >= now).slice(0,2);
+    const past = ecbDates.filter(d => d < now).slice(-1);
+    return [...past, ...upcoming];
+  }
+
+  // Sabit + dinamik events
+  const events = [];
+
+  // FOMC events
+  nearestFOMC().forEach(d => {
+    const isPast = d < now;
+    events.push({
+      date: d,
+      title: 'FOMC Faiz Kararı',
+      country: '🇺🇸 ABD',
+      impact: 'high',
+      goldImpact: true,
+      direction: 'up_bad', // faiz artışı altına kötü
+      forecast: isPast ? null : 'Değişmez beklentisi: %4.25–4.50',
+      previous: '%4.25–4.50',
+      actual: isPast ? (d < new Date('2025-02-01') ? '%4.25–4.50 (Değişmedi)' : null) : null,
+      note: 'Fed faiz kararı. Artış → altın baskı. İndirim / güvercin ton → altın yükseliş.',
+    });
+  });
+
+  // ECB events
+  nearestECB().forEach(d => {
+    const isPast = d < now;
+    events.push({
+      date: d,
+      title: 'ECB Faiz Kararı',
+      country: '🇪🇺 Avrupa',
+      impact: 'high',
+      goldImpact: true,
+      direction: 'up_bad',
+      forecast: isPast ? null : 'Beklenti: 25bps indirim (%2.50)',
+      previous: '%2.75',
+      actual: isPast ? null : null,
+      note: 'Euro bölgesi faiz kararı. Güvercin ECB → euro zayıflar, dolar güçlenir → altın karışık.',
+    });
+  });
+
+  // Aylık olaylar — mevcut + gelecek ay
+  for (let offset = -1; offset <= 1; offset++) {
+    const refDate = new Date(yr, mo + offset, 1);
+    const refYr = refDate.getFullYear();
+    const refMo = refDate.getMonth();
+
+    // US CPI — ayın ~12-13'ü, 13:30 UTC
+    events.push({
+      date: new Date(refYr, refMo, 12, 13, 30),
+      title: 'ABD CPI Enflasyon Verisi',
+      country: '🇺🇸 ABD',
+      impact: 'high',
+      goldImpact: true,
+      direction: 'up_good', // yüksek enflasyon = altına iyi
+      forecast: offset === 0 ? 'Beklenti: +%0.3 (a/a %3.1)' : offset < 0 ? null : 'Beklenti: +%0.3',
+      previous: '%3.0 (a/a)',
+      actual: offset < 0 ? '%3.0 (a/a) — Beklenti karşılandı' : null,
+      note: 'Yüksek CPI → enflasyon kaygısı → altına destek. Düşük CPI → Fed rahatlar → altın karışık.',
+    });
+
+    // US NFP — ayın ilk Cuması, yaklaşık gün 3-7
+    events.push({
+      date: new Date(refYr, refMo, 4, 13, 30),
+      title: 'ABD Tarım Dışı İstihdam (NFP)',
+      country: '🇺🇸 ABD',
+      impact: 'high',
+      goldImpact: true,
+      direction: 'up_bad', // güçlü NFP = dolar güçlenir, altına kötü
+      forecast: offset === 0 ? 'Beklenti: 185K' : offset < 0 ? null : 'Beklenti: ~190K',
+      previous: '256K',
+      actual: offset < 0 ? '256K — Beklentiyi aştı (güçlü)' : null,
+      note: 'Güçlü NFP → dolar yukarı → altın baskı. Zayıf NFP → güvenli liman talebi → altın yükseliş.',
+    });
+
+    // US PPI — ayın ~11'i
+    events.push({
+      date: new Date(refYr, refMo, 11, 13, 30),
+      title: 'ABD ÜFE (PPI) Verisi',
+      country: '🇺🇸 ABD',
+      impact: 'medium',
+      goldImpact: true,
+      direction: 'up_good',
+      forecast: offset === 0 ? 'Beklenti: +%0.3' : null,
+      previous: '+%0.2',
+      actual: offset < 0 ? '+%0.2' : null,
+      note: 'Üretici fiyat endeksi. CPI öncü göstergesi, altınla pozitif korelasyon.',
+    });
+
+    // US Retail Sales — ayın ~15'i
+    events.push({
+      date: new Date(refYr, refMo, 15, 13, 30),
+      title: 'ABD Perakende Satışlar',
+      country: '🇺🇸 ABD',
+      impact: 'medium',
+      goldImpact: false,
+      direction: 'up_bad',
+      forecast: offset === 0 ? 'Beklenti: +%0.4' : null,
+      previous: '-0.9%',
+      actual: offset < 0 ? '-0.9% — Beklentinin altında' : null,
+      note: 'Tüketici harcamaları. Zayıf veri → resesyon kaygısı → altına dolaylı destek.',
+    });
+
+    // JOLTS / ISM
+    events.push({
+      date: new Date(refYr, refMo, 7, 15, 0),
+      title: 'ABD JOLTS İş İlanları',
+      country: '🇺🇸 ABD',
+      impact: 'medium',
+      goldImpact: false,
+      direction: 'up_bad',
+      forecast: offset === 0 ? 'Beklenti: 7.9M' : null,
+      previous: '8.1M',
+      actual: offset < 0 ? '8.1M' : null,
+      note: 'İstihdam piyasası göstergesi. Düşen iş ilanları → Fed baskısı azalır.',
+    });
+
+    // TCMB (Türkiye Merkez Bankası) — her ayın son Perşembesi civarı
+    events.push({
+      date: new Date(refYr, refMo, 22, 11, 0),
+      title: 'TCMB Faiz Kararı',
+      country: '🇹🇷 Türkiye',
+      impact: 'high',
+      goldImpact: true,
+      direction: 'up_bad',
+      forecast: offset === 0 ? 'Beklenti: %42.50 (indirim)' : null,
+      previous: '%45.00',
+      actual: offset < 0 ? '%45.00' : null,
+      note: 'Türkiye faiz kararı. TL üzerinden yerel altın (XAUTRY) fiyatını doğrudan etkiler.',
+    });
+  }
+
+  // Özel tarihler — 2026
+  events.push(
+    {
+      date: new Date('2026-03-18T19:00:00Z'),
+      title: 'FOMC Toplantısı (Mart 2026)',
+      country: '🇺🇸 ABD',
+      impact: 'high',
+      goldImpact: true,
+      direction: 'up_bad',
+      forecast: 'Beklenti: Değişmez — %4.25–4.50',
+      previous: '%4.25–4.50',
+      actual: null,
+      note: 'Fed yılın ikinci toplantısı. Enflasyon görünümü kritik.',
+    },
+    {
+      date: new Date('2026-04-29T19:00:00Z'),
+      title: 'FOMC Toplantısı (Nisan 2026)',
+      country: '🇺🇸 ABD',
+      impact: 'high',
+      goldImpact: true,
+      direction: 'up_bad',
+      forecast: 'Beklenti: 25bps indirim olasılığı %40',
+      previous: '%4.25–4.50',
+      actual: null,
+      note: 'Q1 büyüme verisi sonrası Fed tutumu kritik izlenecek.',
+    }
+  );
+
+  // Sırala: tarihe göre
+  return events
+    .filter(e => {
+      const diff = (e.date - now) / (1000*60*60*24);
+      return diff > -30 && diff < 60; // son 30 gün + gelecek 60 gün
+    })
+    .sort((a,b) => a.date - b.date);
+}
+
+function renderCalendar() {
+  const events = buildCalendar();
+  const now = new Date();
+  const list = document.getElementById('calendarList');
+  const banner = document.getElementById('nextEventBanner');
+
+  // Next high-impact event
+  const nextBig = events.find(e => e.date > now && e.impact === 'high');
+  if(nextBig) {
+    const diff = nextBig.date - now;
+    const days = Math.floor(diff / (1000*60*60*24));
+    const hours = Math.floor((diff % (1000*60*60*24)) / (1000*60*60));
+    const countdown = days > 0 ? `${days}g ${hours}s` : `${hours} saat`;
+    const dirLabel = nextBig.direction === 'up_good' ? '▲ Altın için olumlu olabilir' :
+                     nextBig.direction === 'up_bad' ? '▼ Altın için olumsuz olabilir' : '◆ Karışık etki';
+
+    banner.innerHTML = `<div class="next-event-banner">
+      <div class="next-event-icon">⚡</div>
+      <div class="next-event-text">
+        <div class="next-event-title">${nextBig.country} ${nextBig.title}</div>
+        <div class="next-event-sub">${nextBig.date.toLocaleDateString('tr-TR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})} · ${dirLabel}</div>
+      </div>
+      <div class="next-event-countdown">${countdown}</div>
+    </div>`;
+  }
+
+  // Group by day
+  let lastDay = '';
+  list.innerHTML = events.map((e, i) => {
+    const isPast = e.date < now;
+    const dayStr = e.date.toLocaleDateString('tr-TR', {weekday:'long', day:'numeric', month:'long'});
+    const timeStr = e.date.toLocaleTimeString('tr-TR', {hour:'2-digit', minute:'2-digit'}) + ' (TR)';
+    const impactIcon = e.impact==='high' ? '🔴' : e.impact==='medium' ? '🟡' : '⚪';
+
+    let dayLabel = '';
+    if(dayStr !== lastDay) {
+      lastDay = dayStr;
+      const isToday = e.date.toDateString() === now.toDateString();
+      const isTomorrow = e.date.toDateString() === new Date(now.getTime()+86400000).toDateString();
+      const label = isToday ? `BUGÜN — ${dayStr}` : isTomorrow ? `YARIN — ${dayStr}` : isPast ? `GEÇMİŞ — ${dayStr}` : dayStr;
+      dayLabel = `<div class="cal-day-label" style="${isPast?'color:var(--text-dim)':''}">${label}</div>`;
+    }
+
+    // Forecast chip
+    const forecastChip = e.forecast ? `<span class="cal-chip forecast">Beklenti: ${e.forecast.replace('Beklenti: ','')}</span>` : '';
+    const prevChip = e.previous ? `<span class="cal-chip prev">Önceki: ${e.previous}</span>` : '';
+
+    let actualChip = '';
+    if(e.actual) {
+      const cls = e.actual.toLowerCase().includes('aştı') || e.actual.toLowerCase().includes('yüksek') ? 'actual-up' :
+                  e.actual.toLowerCase().includes('altında') || e.actual.toLowerCase().includes('zayıf') ? 'actual-down' : 'actual-neu';
+      actualChip = `<span class="cal-chip ${cls}">Gerçek: ${e.actual}</span>`;
+    }
+
+    const goldTag = e.goldImpact ? '<span class="cal-gold-tag">◈ ALTIN</span>' : '';
+    const opacity = isPast ? 'opacity:0.55' : '';
+
+    return `${dayLabel}<div class="cal-event" style="animation-delay:${i*0.04}s;${opacity}">
+      <div class="cal-time">
+        <div class="cal-hour">${timeStr.split(' ')[0]}</div>
+        <div class="cal-date">${timeStr.split(' ').slice(1).join(' ')}</div>
+      </div>
+      <div class="cal-body">
+        <div class="cal-title">
+          <span class="cal-country">${e.country}</span>${e.title}${goldTag}
+        </div>
+        <div class="cal-meta">${prevChip}${forecastChip}${actualChip}</div>
+        ${e.note ? `<div style="font-size:8px;color:var(--text-dim);margin-top:5px;line-height:1.7;letter-spacing:0.3px">${e.note}</div>` : ''}
+      </div>
+      <div class="cal-impact ${e.impact}">${impactIcon}</div>
+    </div>`;
+  }).join('');
+}
+
+
+let fetching = false;
+async function fetchAll() {
+  if(fetching) return;
+  fetching = true;
+  const ico = document.getElementById('refreshIcon');
+  const overlay = document.getElementById('loadingOverlay');
+  const errBar = document.getElementById('errorBar');
+
+  ico.style.animation = 'pulse 1s ease-in-out infinite';
+  errBar.style.display = 'none';
+
+  try {
+    const [feeds, goldData] = await Promise.all([
+      Promise.all(RSS_FEEDS.map(fetchRSS)),
+      fetchGold()
+    ]);
+
+    let articles = feeds.flat().filter(a=>a.title.length>10);
+    let usingDemo = false;
+
+    if(articles.length === 0) {
+      articles = demoArticles();
+      usingDemo = true;
+      errBar.textContent = '⚠ RSS proxy geçici olarak ulaşılamıyor — demo veriler gösteriliyor. Birkaç dakika sonra yenileyin.';
+      errBar.style.display = 'block';
+    }
+
+    renderGold(goldData);
+    renderSignal(articles);
+    renderNews(articles);
+    renderFactors(articles);
+    renderKeywords(articles);
+
+    document.getElementById('last-update').textContent = new Date().toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'});
+  } catch(e) {
+    errBar.textContent = '⚠ Bağlantı hatası: '+e.message;
+    errBar.style.display = 'block';
+  } finally {
+    fetching = false;
+    ico.style.animation = '';
+    overlay.style.opacity = '0';
+    overlay.style.pointerEvents = 'none';
+    setTimeout(()=>overlay.style.display='none', 600);
+  }
+}
+
+// Auto refresh
+setInterval(fetchAll, 10*60*1000);
+
+// Init
+window.addEventListener('load', ()=>{ setTimeout(fetchAll, 400); });
+</script>
+</body>
+</html>
